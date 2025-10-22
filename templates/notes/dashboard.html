@@ -1,0 +1,299 @@
+{% extends 'notes/base_notes.html' %}
+{% load static %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block notes_content %}
+<div class="row mb-4">
+    <!-- Welcome Card -->
+    <div class="col-12">
+        <div class="card bg-primary text-white mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h2 class="h3 mb-2">Welcome back, {{ user.first_name|default:user.username }}!</h2>
+                        <p class="mb-0">Here's what's happening with your notes today.</p>
+                    </div>
+                    <div class="d-none d-md-block">
+                        <i class="fas fa-sticky-note fa-3x opacity-25"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-4 mb-3 mb-md-0">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="stat-value">{{ total_notes }}</div>
+                        <div class="stat-label">Total Notes</div>
+                    </div>
+                    <div class="text-primary">
+                        <i class="fas fa-sticky-note fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-0 pt-0">
+                <a href="{% url 'notes:list' %}" class="small text-decoration-none">
+                    View all notes <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4 mb-3 mb-md-0">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="stat-value">{{ notes_by_status.published|default:0 }}</div>
+                        <div class="stat-label">Published</div>
+                    </div>
+                    <div class="text-success">
+                        <i class="fas fa-check-circle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-0 pt-0">
+                <a href="{% url 'notes:list' %}?status=published" class="small text-decoration-none">
+                    View published <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="stat-value">{{ pinned_notes|default:0 }}</div>
+                        <div class="stat-label">Pinned Notes</div>
+                    </div>
+                    <div class="text-warning">
+                        <i class="fas fa-thumbtack fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-0 pt-0">
+                <a href="{% url 'notes:list' %}?pinned=true" class="small text-decoration-none">
+                    View pinned <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Recent Notes -->
+    <div class="col-lg-8 mb-4 mb-lg-0">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white border-0">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Recent Notes</h5>
+                    <a href="{% url 'notes:create' %}" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-plus me-1"></i> New Note
+                    </a>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_notes %}
+                    <div class="list-group list-group-flush">
+                        {% for note in recent_notes %}
+                        <a href="{% url 'notes:detail' note.pk %}" class="list-group-item list-group-item-action border-0 py-3">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">
+                                    {% if note.is_pinned %}
+                                    <i class="fas fa-thumbtack text-warning me-2" data-bs-toggle="tooltip" title="Pinned"></i>
+                                    {% endif %}
+                                    {{ note.title|truncatechars:60 }}
+                                </h6>
+                                <small class="text-muted">{{ note.updated_at|timesince }} ago</small>
+                            </div>
+                            <p class="mb-1 text-muted">
+                                {{ note.content|striptags|truncatewords:15 }}
+                            </p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="badge bg-{{ note.get_status_display|lower }} me-1">
+                                        {{ note.get_status_display }}
+                                    </span>
+                                    {% if note.labels.exists %}
+                                        {% for label in note.labels.all|slice:":2" %}
+                                        <span class="badge me-1" style="background-color: {{ label.color }};">
+                                            {{ label.name }}
+                                        </span>
+                                        {% endfor %}
+                                        {% if note.labels.count > 2 %}
+                                        <span class="badge bg-secondary">+{{ note.labels.count|add:"-2" }}</span>
+                                        {% endif %}
+                                    {% endif %}
+                                </div>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'notes:update' note.pk %}" class="btn btn-sm btn-outline-secondary" 
+                                       data-bs-toggle="tooltip" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center p-5">
+                        <div class="mb-3">
+                            <i class="far fa-sticky-note fa-3x text-muted"></i>
+                        </div>
+                        <h5>No notes yet</h5>
+                        <p class="text-muted">Create your first note to get started!</p>
+                        <a href="{% url 'notes:create' %}" class="btn btn-primary">
+                            <i class="fas fa-plus me-1"></i> Create Note
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+            {% if recent_notes %}
+            <div class="card-footer bg-white border-0 text-end">
+                <a href="{% url 'notes:list' %}" class="btn btn-sm btn-outline-secondary">
+                    View All Notes <i class="fas fa-arrow-right ms-1"></i>
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Sidebar -->
+    <div class="col-lg-4">
+        <!-- Quick Actions -->
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white border-0">
+                <h5 class="mb-0">Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'notes:create' %}" class="btn btn-primary">
+                        <i class="fas fa-plus me-2"></i> New Note
+                    </a>
+                    <a href="{% url 'notes:label_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-tags me-2"></i> Manage Labels
+                    </a>
+                    <a href="{% url 'notes:list' %}?status=draft" class="btn btn-outline-secondary text-start">
+                        <i class="far fa-file-alt me-2"></i> View Drafts
+                        {% if notes_by_status.draft %}
+                        <span class="badge bg-primary rounded-pill float-end">{{ notes_by_status.draft }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="{% url 'notes:list' %}?status=archived" class="btn btn-outline-secondary text-start">
+                        <i class="fas fa-archive me-2"></i> View Archived
+                        {% if notes_by_status.archived %}
+                        <span class="badge bg-primary rounded-pill float-end">{{ notes_by_status.archived }}</span>
+                        {% endif %}
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Labels -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Recent Labels</h5>
+                    <a href="{% url 'notes:label_list' %}" class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-ellipsis-h"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if recent_labels %}
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for label in recent_labels %}
+                        <a href="{% url 'notes:list' %}?label={{ label.id }}" 
+                           class="badge text-decoration-none" 
+                           style="background-color: {{ label.color }}; color: white; font-size: 0.875rem; padding: 0.5em 0.8em;">
+                            {{ label.name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-3">
+                        <i class="fas fa-tags fa-2x text-muted mb-2"></i>
+                        <p class="text-muted mb-0">No labels yet</p>
+                        <a href="{% url 'notes:label_create' %}" class="btn btn-sm btn-outline-primary mt-2">
+                            <i class="fas fa-plus me-1"></i> Create Label
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stats by Status -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white border-0">
+                <h5 class="mb-0">Notes by Status</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-md-4 mb-3 mb-md-0">
+                        <div class="h1 mb-1">{{ notes_by_status.draft|default:0 }}</div>
+                        <div class="text-muted">Draft</div>
+                        <div class="progress mt-2" style="height: 5px;">
+                            <div class="progress-bar bg-secondary" role="progressbar" 
+                                 style="width: {% widthratio notes_by_status.draft total_notes 100 %}%" 
+                                 aria-valuenow="{{ notes_by_status.draft|default:0 }}" 
+                                 aria-valuemin="0" 
+                                 aria-valuemax="{{ total_notes }}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 mb-3 mb-md-0">
+                        <div class="h1 mb-1 text-success">{{ notes_by_status.published|default:0 }}</div>
+                        <div class="text-muted">Published</div>
+                        <div class="progress mt-2" style="height: 5px;">
+                            <div class="progress-bar bg-success" role="progressbar" 
+                                 style="width: {% widthratio notes_by_status.published total_notes 100 %}%" 
+                                 aria-valuenow="{{ notes_by_status.published|default:0 }}" 
+                                 aria-valuemin="0" 
+                                 aria-valuemax="{{ total_notes }}">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="h1 mb-1 text-primary">{{ notes_by_status.archived|default:0 }}</div>
+                        <div class="text-muted">Archived</div>
+                        <div class="progress mt-2" style="height: 5px;">
+                            <div class="progress-bar bg-primary" role="progressbar" 
+                                 style="width: {% widthratio notes_by_status.archived total_notes 100 %}%" 
+                                 aria-valuenow="{{ notes_by_status.archived|default:0 }}" 
+                                 aria-valuemin="0" 
+                                 aria-valuemax="{{ total_notes }}">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+    // Initialize tooltips
+    document.addEventListener('DOMContentLoaded', function() {
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% load crispy_forms_tags %}
+
+{% block title %}Login - {{ block.super }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    <h1 class="h3 mb-3">Welcome Back</h1>
+                    <p class="text-muted">Sign in to your account to continue</p>
+                </div>
+                
+                <form method="post" class="mt-4" novalidate>
+                    {% csrf_token %}
+                    {{ form|crispy }}
+                    
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="remember" id="remember">
+                            <label class="form-check-label" for="remember">
+                                Remember me
+                            </label>
+                        </div>
+                        <a href="{% url 'users:password_reset' %}" class="text-decoration-none">
+                            Forgot password?
+                        </a>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-sign-in-alt me-2"></i>Sign In
+                        </button>
+                    </div>
+                </form>
+                
+                <div class="text-center mt-4">
+                    <p class="mb-0">
+                        Don't have an account? 
+                        <a href="{% url 'users:register' %}" class="text-decoration-none">
+                            Sign up
+                        </a>
+                    </p>
+                </div>
+                
+                {% comment %} Demo accounts for testing {% endcomment %}
+                <div class="mt-4 pt-3 border-top">
+                    <h6 class="text-muted text-center mb-3">Demo Accounts</h6>
+                    <div class="row g-2">
+                        <div class="col-12">
+                            <div class="alert alert-info p-2 small">
+                                <strong>Username:</strong> demo<br>
+                                <strong>Password:</strong> demopass123
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-fill demo account credentials
+    document.addEventListener('DOMContentLoaded', function() {
+        // Check if we should auto-fill demo credentials
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('demo') === '1') {
+            document.getElementById('id_username').value = 'demo';
+            document.getElementById('id_password').value = 'demopass123';
+        }
+    });
+</script>
+{% endblock %}

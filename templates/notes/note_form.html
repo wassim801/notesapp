@@ -1,0 +1,399 @@
+{% extends 'notes/base_notes.html' %}
+{% load crispy_forms_tags %}
+{% load static %}
+
+{% block page_title %}
+    {% if form.instance.pk %}Edit Note{% else %}Create New Note{% endif %}
+{% endblock %}
+
+{% block page_actions %}
+    <a href="{% if form.instance.pk %}{% url 'notes:detail' form.instance.pk %}{% else %}{% url 'notes:list' %}{% endif %}" 
+       class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left me-1"></i> Cancel
+    </a>
+{% endblock %}
+
+{% block notes_content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <form method="post" enctype="multipart/form-data" id="noteForm">
+                    {% csrf_token %}
+                    
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        <strong>Error:</strong>
+                        {% for error in form.non_field_errors %}
+                            {{ error }}
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mb-4">
+                        {{ form.title|as_crispy_field }}
+                    </div>
+                    
+                    <div class="mb-4">
+                        {{ form.content|as_crispy_field }}
+                        <div id="contentHelp" class="form-text text-end">
+                            <span id="wordCount">0</span> words • 
+                            <span id="readingTime">0</span> min read
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            {{ form.status|as_crispy_field }}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.is_pinned|as_crispy_field }}
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        {{ form.labels|as_crispy_field }}
+                        <div class="text-end">
+                            <a href="{% url 'notes:label_create' %}?next={{ request.path|urlencode }}" 
+                               class="btn btn-sm btn-outline-secondary mt-2">
+                                <i class="fas fa-plus me-1"></i> New Label
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                        <div>
+                            {% if form.instance.pk %}
+                                <small class="text-muted">
+                                    Last updated: {{ form.instance.updated_at|timesince }} ago
+                                </small>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="btn-group">
+                            <button type="submit" name="save" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i> 
+                                {% if form.instance.pk %}Update Note{% else %}Create Note{% endif %}
+                            </button>
+                            
+                            {% if form.instance.pk %}
+                            <a href="{% url 'notes:delete' form.instance.pk %}" 
+                               class="btn btn-outline-danger btn-delete">
+                                <i class="fas fa-trash me-1"></i> Delete
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Preview Panel (only for create view) -->
+        {% if not form.instance.pk %}
+        <div class="card border-0 shadow-sm mt-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">Preview</h5>
+            </div>
+            <div class="card-body">
+                <div id="notePreview">
+                    <p class="text-muted fst-italic">Your note preview will appear here as you type...</p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- Sidebar for additional options -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">Note Options</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Visibility</label>
+                    <select class="form-select">
+                        <option selected>Private (Only Me)</option>
+                        <option>Public (Anyone with the link)</option>
+                    </select>
+                    <div class="form-text">Who can view this note?</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Tags</label>
+                    <input type="text" class="form-control" placeholder="Add tags...">
+                    <div class="form-text">Separate tags with commas</div>
+                </div>
+                
+                <div class="mb-3">
+                    <label class="form-label">Category</label>
+                    <select class="form-select">
+                        <option selected>General</option>
+                        <option>Work</option>
+                        <option>Personal</option>
+                        <option>Ideas</option>
+                    </select>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <button type="button" class="btn btn-outline-secondary">
+                        <i class="far fa-save me-1"></i> Save as Template
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary">
+                        <i class="fas fa-archive me-1"></i> Archive Note
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Formatting Help -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">Formatting Help</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h6>Text Formatting</h6>
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-format="**Bold**">
+                            <strong>B</strong>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-format="*Italic*">
+                            <em>I</em>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-format="~~Strikethrough~~">
+                            <s>S</s>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-format="# Heading">
+                            H1
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-format="## Subheading">
+                            H2
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <h6>Lists</h6>
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-format="- Item">
+                            <i class="fas fa-list-ul"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-format="1. Item">
+                            <i class="fas fa-list-ol"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-format="- [ ] Task">
+                            <i class="far fa-square"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <h6>Links & Media</h6>
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-format="[Link Text](https://)">
+                            <i class="fas fa-link"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-format="![Alt Text](image.jpg)">
+                            <i class="far fa-image"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-format="```code```">
+                            <i class="fas fa-code"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <a href="#" class="small" data-bs-toggle="modal" data-bs-target="#markdownHelpModal">
+                    <i class="fas fa-question-circle me-1"></i> View complete Markdown guide
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Markdown Help Modal -->
+<div class="modal fade" id="markdownHelpModal" tabindex="-1" aria-labelledby="markdownHelpModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="markdownHelpModalLabel">Markdown Cheat Sheet</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Text</h6>
+                        <pre># H1
+## H2
+### H3
+
+**Bold** or __Bold__
+*Italic* or _Italic_
+~~Strikethrough~~</pre>
+                        
+                        <h6 class="mt-4">Lists</h6>
+                        <pre>- Unordered item 1
+- Unordered item 2
+  - Nested item
+
+1. Ordered item 1
+2. Ordered item 2
+
+- [ ] Task 1
+- [x] Task 2</pre>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Links & Images</h6>
+                        <pre>[Link Text](https://example.com)
+![Image Alt](image.jpg)</pre>
+                        
+                        <h6 class="mt-4">Code</h6>
+                        <pre>`inline code`
+
+```python
+def hello():
+    print("Hello!")
+```</pre>
+                        
+                        <h6 class="mt-4">Blockquotes</h6>
+                        <pre>> This is a blockquote
+> It can span multiple lines</pre>
+                        
+                        <h6 class="mt-4">Tables</h6>
+                        <pre>| Syntax      | Description |
+| ----------- | ----------- |
+| Header      | Title       |
+| Paragraph   | Text        |</pre>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+{% if form.instance.pk %}
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel">Delete Note</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete this note? This action cannot be undone.</p>
+                <p class="text-danger">
+                    <i class="fas fa-exclamation-triangle me-1"></i>
+                    This will permanently delete the note and all its contents.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" action="{% url 'notes:delete' form.instance.pk %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash me-1"></i> Delete Note
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Word count and reading time calculation
+        const contentField = document.getElementById('id_content');
+        const wordCountElement = document.getElementById('wordCount');
+        const readingTimeElement = document.getElementById('readingTime');
+        const notePreview = document.getElementById('notePreview');
+        
+        function updateWordCount() {
+            if (!contentField) return;
+            
+            const text = contentField.value;
+            const wordCount = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
+            const readingTime = Math.ceil(wordCount / 200); // Average reading speed: 200 words per minute
+            
+            if (wordCountElement) wordCountElement.textContent = wordCount;
+            if (readingTimeElement) readingTimeElement.textContent = readingTime;
+            
+            // Update preview if it exists
+            if (notePreview && typeof markdownit !== 'undefined') {
+                // This would require markdown-it or similar library to be loaded
+                // notePreview.innerHTML = markdownit().render(text || 'Your note preview will appear here...');
+            }
+        }
+        
+        if (contentField) {
+            contentField.addEventListener('input', updateWordCount);
+            updateWordCount(); // Initial count
+        }
+        
+        // Formatting buttons
+        const formatButtons = document.querySelectorAll('[data-format]');
+        formatButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                if (!contentField) return;
+                
+                const format = this.getAttribute('data-format');
+                const start = contentField.selectionStart;
+                const end = contentField.selectionEnd;
+                const selectedText = contentField.value.substring(start, end);
+                const beforeText = contentField.value.substring(0, start);
+                const afterText = contentField.value.substring(end);
+                
+                // If text is selected, wrap it with the format
+                if (start !== end) {
+                    // Simple formatting for bold, italic, etc.
+                    if (format.startsWith('**') || format.startsWith('*') || format.startsWith('~~')) {
+                        const formatChars = format.replace(/\*/g, '').replace(/~/g, '');
+                        const formattedText = `${format}${selectedText}${format}`;
+                        contentField.value = beforeText + formattedText + afterText;
+                    } else {
+                        contentField.value = beforeText + format + afterText;
+                    }
+                } else {
+                    // If no text is selected, insert the format and place cursor in the middle
+                    const cursorPos = start + format.length / 2;
+                    contentField.value = beforeText + format + afterText;
+                    contentField.setSelectionRange(cursorPos, cursorPos);
+                }
+                
+                // Trigger input event to update word count
+                contentField.dispatchEvent(new Event('input'));
+                contentField.focus();
+            });
+        });
+        
+        // Confirm before deleting
+        const deleteButtons = document.querySelectorAll('.btn-delete');
+        deleteButtons.forEach(function(button) {
+            button.addEventListener('click', function(e) {
+                if (!confirm('Are you sure you want to delete this note? This action cannot be undone.')) {
+                    e.preventDefault();
+                }
+            });
+        });
+        
+        // Auto-resize textarea
+        if (contentField) {
+            function adjustHeight() {
+                contentField.style.height = 'auto';
+                contentField.style.height = (contentField.scrollHeight) + 'px';
+            }
+            
+            contentField.addEventListener('input', adjustHeight);
+            window.addEventListener('load', adjustHeight);
+            adjustHeight();
+        }
+    });
+</script>
+{% endblock %}
